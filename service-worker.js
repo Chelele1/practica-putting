@@ -1,10 +1,10 @@
 const scope = self.registration.scope;
 const prefix = 'sesion-putting:' + scope + ':';
-const cacheName = prefix + 'v1';
+const cacheName = prefix + 'v4';
 const index = new URL('./index.html', scope).href;
 const assets = new Set([
   './index.html', './styles.css', './app.js', './manifest.json',
-  './apple-touch-icon.png', './icon-192.png', './icon-512.png', './guia.png'
+  './apple-touch-icon.png', './icon-192.png', './icon-512.png'
 ].map(path => new URL(path, scope).href));
 
 self.addEventListener('install', event => {

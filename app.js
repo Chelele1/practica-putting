@@ -2,6 +2,7 @@ const storageKey = 'sesion-putting-v1:' + new URL('./', location.href).pathname;
 const putters = ['Mizuno Craft', 'TaylorMade Spider Tour'];
 const distances = [20, 25, 30];
 const directions = { left: 'Izquierda', through: 'Pasó', right: 'Derecha' };
+const format = new Intl.NumberFormat('es', { maximumFractionDigits: 2 });
 const blank = () => putters.map(() => ({
   gate: [],
   pace: Array.from({ length: 9 }, () => ({ inches: '', direction: 'short' }))
@@ -35,6 +36,10 @@ document.querySelectorAll('nav button').forEach(button => {
       option.setAttribute('aria-pressed', selected);
       document.getElementById(option.getAttribute('aria-controls')).hidden = !selected;
     });
+    if (button.getAttribute('aria-controls') === 'resultados') {
+      reportStatus.textContent = '';
+      updateReport();
+    }
   });
 });
 
@@ -50,11 +55,9 @@ const views = putters.map((name, index) => {
       <button type="button" data-result="through" class="main-action">Pasó</button>
       <button type="button" data-result="right">Derecha</button>
     </div>
-    <button type="button" class="undo">Deshacer último</button>
   `;
   document.querySelector('#tarjetas-salida').append(gate);
   const gateButtons = [...gate.querySelectorAll('[data-result]')];
-  const undo = gate.querySelector('.undo');
 
   function updateGate() {
     const { gate: results } = session[index];
@@ -64,8 +67,6 @@ const views = putters.map((name, index) => {
     gate.querySelector('.score').textContent = `${passed} pasaron · ${results.length}/10 registrados`;
     gate.querySelector('.breakdown').textContent = `Izquierda ${left} · Derecha ${right}`;
     for (const button of gateButtons) button.disabled = results.length >= 10;
-    undo.disabled = results.length === 0;
-    if (results.length) undo.setAttribute('aria-label', `Deshacer último de ${name}, ${directions[results.at(-1)]}`);
   }
 
   gateButtons.forEach(button => button.addEventListener('click', () => {
@@ -73,31 +74,15 @@ const views = putters.map((name, index) => {
     save();
     updateGate();
   }));
-  undo.addEventListener('click', () => {
-    session[index].gate.pop();
-    save();
-    updateGate();
-  });
 
   const pace = document.createElement('article');
   pace.className = 'card';
-  pace.innerHTML = `<h3>${name}</h3><p class="score"></p><p class="breakdown"></p><p class="breakdown tendency"></p>`;
+  pace.innerHTML = `<h3>${name}</h3><p class="score"></p>`;
   document.querySelector('#tarjetas-distancia').append(pace);
   const fields = [];
-  const format = new Intl.NumberFormat('es', { maximumFractionDigits: 1 });
-
   function updatePace() {
-    const attempts = session[index].pace.filter(attempt =>
-      attempt.inches !== '' && Number.isFinite(Number(attempt.inches)) && Number(attempt.inches) >= 0);
-    const recorded = attempts.map(attempt => Number(attempt.inches));
-    const short = attempts.filter(attempt => Number(attempt.inches) > 0 && attempt.direction === 'short').length;
-    const long = attempts.filter(attempt => Number(attempt.inches) > 0 && attempt.direction === 'long').length;
-    pace.querySelector('.score').textContent = recorded.length
-      ? `Error medio ${format.format(recorded.reduce((sum, inches) => sum + inches, 0) / recorded.length)}″`
-      : 'Error medio —';
-    pace.querySelector('.breakdown').textContent =
-      `${recorded.filter(inches => inches <= 24).length} a 24″ o menos · ${recorded.length}/9 registrados`;
-    pace.querySelector('.tendency').textContent = `Cortas ${short} · Largas ${long}`;
+    const summary = summarizePace(session[index].pace);
+    pace.querySelector('.score').textContent = summary.progress;
   }
 
   distances.forEach((distance, group) => {
@@ -109,7 +94,7 @@ const views = putters.map((name, index) => {
       const row = document.createElement('div');
       row.className = 'attempt';
       row.innerHTML = `<span>Putt ${attempt + 1}</span>
-        <input type="number" min="0" step="any" inputmode="decimal" placeholder="pulgs." aria-label="Pulgadas, ${label}">
+        <input type="number" min="0" step="any" inputmode="decimal" placeholder="Pulgadas" aria-label="Pulgadas, ${label}">
         <select aria-label="Dirección del error, ${label}">
           <option value="short">Corta</option><option value="long">Larga</option>
         </select>`;
@@ -141,18 +126,107 @@ const views = putters.map((name, index) => {
   };
 });
 
-views.forEach(refresh => refresh());
-document.querySelector('#reiniciar').addEventListener('click', () => {
-  const hasResults = session.some(putter => putter.gate.length || putter.pace.some(attempt => attempt.inches !== ''));
-  if (!hasResults || !window.confirm('¿Empezar otra sesión y borrar los resultados de esta?')) return;
-  session = blank();
-  save();
-  views.forEach(refresh => refresh());
+function summarizePace(pace) {
+  const attempts = pace.filter(attempt => attempt.inches !== '' &&
+    Number.isFinite(Number(attempt.inches)) && Number(attempt.inches) >= 0);
+  const inches = attempts.map(attempt => Number(attempt.inches));
+  const short = attempts.filter(attempt => Number(attempt.inches) > 0 && attempt.direction === 'short').length;
+  const long = attempts.filter(attempt => Number(attempt.inches) > 0 && attempt.direction === 'long').length;
+  return {
+    average: inches.length
+      ? `Error medio ${format.format(inches.reduce((sum, value) => sum + value, 0) / inches.length)}″`
+      : 'Error medio —',
+    count: `${inches.filter(value => value <= 24).length} a 24″ o menos`,
+    progress: `${inches.length}/9 registrados`,
+    tendency: `Cortas ${short} · Largas ${long}`
+  };
+}
+
+const playerName = document.querySelector('#jugador');
+const report = document.querySelector('#reporte');
+const reportLabel = document.querySelector('#titulo-reporte');
+const reportStatus = document.querySelector('#estado-reporte');
+const share = document.querySelector('#compartir');
+const copy = document.querySelector('#copiar');
+const playerKey = storageKey + ':jugador';
+try {
+  playerName.value = localStorage.getItem(playerKey) || '';
+} catch {
+  storageError();
+}
+
+function hasResults() {
+  return session.some(putter => putter.gate.length || putter.pace.some(attempt => attempt.inches !== ''));
+}
+
+function updateReport() {
+  const ready = hasResults();
+  share.disabled = !ready;
+  copy.disabled = !ready;
+  if (!ready) {
+    report.value = 'Todavía no hay putts registrados.';
+    return;
+  }
+  const name = playerName.value.trim();
+  const lines = ['Sesión de putting', name ? `Jugador: ${name}` : '', ''];
+  putters.forEach((putter, index) => {
+    const { gate, pace } = session[index];
+    const gateCount = result => gate.filter(entry => entry === result).length;
+    const summary = summarizePace(pace);
+    lines.push(putter,
+      `6 pies: ${gateCount('through')} pasaron · ${gateCount('left')} izquierda · ${gateCount('right')} derecha · ${gate.length}/10 registrados`,
+      `Putts de 6 pies: ${gate.map((entry, attempt) => `${attempt + 1}. ${directions[entry]}`).join(' · ') || 'Sin registrar'}`);
+    distances.forEach((distance, index) => {
+      const attempts = pace.slice(index * 3, index * 3 + 3).map((attempt, slot) => {
+        const inches = Number(attempt.inches);
+        const result = attempt.inches === '' ? 'Sin registrar' : inches === 0 ? 'En la línea'
+          : `${format.format(inches)}″ ${attempt.direction === 'long' ? 'larga' : 'corta'}`;
+        return `${slot + 1}. ${result}`;
+      });
+      lines.push(`${distance} pies: ${attempts.join(' · ')}`);
+    });
+    lines.push(`${summary.average} · ${summary.count} · ${summary.progress}`, summary.tendency, '');
+  });
+  report.value = lines.join('\n').trimEnd();
+}
+
+function selectReport() {
+  reportLabel.hidden = false;
+  report.hidden = false;
+  report.focus();
+  report.select();
+  reportStatus.textContent = 'Mantén pulsado el texto seleccionado y toca «Copiar».';
+}
+
+playerName.addEventListener('input', () => {
+  try {
+    localStorage.setItem(playerKey, playerName.value);
+  } catch {
+    storageError();
+  }
+  updateReport();
 });
 
-if (window.pwaRegistration) {
-  const offline = document.querySelector('#offline');
-  window.pwaRegistration.then(() => navigator.serviceWorker.ready)
-    .then(() => { offline.textContent = 'Disponible sin conexión.'; })
-    .catch(() => { offline.textContent = 'Por ahora, abre la sesión con conexión.'; });
-}
+copy.addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(report.value);
+    reportStatus.textContent = 'Reporte copiado. Pégalo en el mensaje para tu instructora.';
+  } catch {
+    selectReport();
+  }
+});
+
+share.addEventListener('click', async () => {
+  if (typeof navigator.share !== 'function') {
+    selectReport();
+    return;
+  }
+  try {
+    await navigator.share({ text: report.value });
+  } catch (error) {
+    if (error.name !== 'AbortError') selectReport();
+  }
+});
+
+views.forEach(refresh => refresh());
+updateReport();
