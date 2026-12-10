@@ -1,6 +1,6 @@
 const scope = self.registration.scope;
 const prefix = 'sesion-putting:' + scope + ':';
-const cacheName = prefix + 'v6';
+const cacheName = prefix + 'v7';
 const index = new URL('./index.html', scope).href;
 const assets = new Set([
   './index.html', './styles.css', './app.js', './manifest.json',
