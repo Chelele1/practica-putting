@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#13382d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Putting">
+  <title>Sesión de putting</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+  <link rel="icon" href="./icon-192.png">
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.pwaRegistration = navigator.serviceWorker.register("./service-worker.js");
+      window.pwaRegistration.catch(() => {});
+    }
+  </script>
+</head>
+<body>
+  <header class="hero">
+    <div class="shell">
+      <p class="brand">CHELA QUINTANA GOLF SCHOOL</p>
+      <h1>Sesión de putting</h1>
+      <p class="hero-note">Compara dos putters en la línea de salida y el control de distancia.</p>
+    </div>
+  </header>
+  <main class="shell">
+    <nav aria-label="Pruebas">
+      <button aria-pressed="true" aria-controls="salida" type="button">Línea de salida</button>
+      <button aria-pressed="false" aria-controls="distancia" type="button">Distancia</button>
+    </nav>
+
+    <section id="salida" aria-labelledby="titulo-salida">
+      <div class="intro">
+        <h2 id="titulo-salida">Putts de 6 pies</h2>
+        <ol>
+          <li>Busca un putt recto y plano de <strong>6 pies</strong>.</li>
+          <li>Coloca la puerta <strong>12 pulgadas delante del centro de la bola</strong>. Deja <strong>2 pulgadas libres</strong> entre los bordes interiores de los tees.</li>
+          <li>Pega <strong>10 putts por putter</strong> y cambia de putter cada 5. Si la bola toca un tee, registra el lado que tocó.</li>
+        </ol>
+      </div>
+      <div id="tarjetas-salida" class="cards"></div>
+    </section>
+
+    <section id="distancia" aria-labelledby="titulo-distancia" hidden>
+      <div class="intro">
+        <h2 id="titulo-distancia">Putts de 20, 25 y 30 pies</h2>
+        <ol>
+          <li>Marca la línea de llegada con dos tees fuera de la trayectoria.</li>
+          <li>Pega <strong>3 putts con cada putter</strong> desde cada distancia y alterna los putters.</li>
+          <li>Registra en pulgadas cuánto quedó corta o larga cada bola. Usa <strong>0</strong> si terminó en la línea.</li>
+        </ol>
+      </div>
+      <div id="tarjetas-distancia" class="cards"></div>
+      <p class="note">Compara el error medio y cuántas bolas terminaron a 24 pulgadas o menos de la línea.</p>
+    </section>
+
+    <details>
+      <summary>Ver la ilustración de las dos pruebas</summary>
+      <img src="./guia.png" width="1000" height="1030" alt="Vista superior. La puerta está a 12 pulgadas de la bola y tiene 2 pulgadas libres. La segunda prueba usa una línea de llegada común para 20, 25 y 30 pies.">
+    </details>
+    <footer>
+      <p id="offline" role="status"></p>
+      <p id="guardado">Los resultados se guardan en este dispositivo.</p>
+      <button id="reiniciar" type="button">Empezar otra sesión</button>
+    </footer>
+  </main>
+</body>
+</html>
