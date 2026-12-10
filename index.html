@@ -15,8 +15,8 @@
   <script src="./app.js" defer></script>
   <script>
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("./service-worker.js")
-        .catch(error => console.warn("No se pudo registrar el service worker.", error));
+      window.pwaRegistration = navigator.serviceWorker.register("./service-worker.js");
+      window.pwaRegistration.catch(() => {});
     }
   </script>
 </head>
@@ -32,7 +32,6 @@
     <nav aria-label="Pruebas">
       <button aria-pressed="true" aria-controls="salida" type="button">Línea de salida</button>
       <button aria-pressed="false" aria-controls="distancia" type="button">Distancia</button>
-      <button aria-pressed="false" aria-controls="resultados" type="button">Resultados</button>
     </nav>
 
     <section id="salida" aria-labelledby="titulo-salida">
@@ -53,31 +52,22 @@
         <ol>
           <li>Marca la línea de llegada con dos tees fuera de la trayectoria.</li>
           <li>Pega <strong>3 putts con cada putter</strong> desde cada distancia y alterna los putters.</li>
-          <li>Busca tu putter y la distancia. En la fila de cada putt, escribe las <strong>pulgadas</strong> y elige <strong>Corta</strong> o <strong>Larga</strong>. Usa <strong>0</strong> si la bola terminó en la línea.</li>
+          <li>Registra en pulgadas cuánto quedó corta o larga cada bola. Usa <strong>0</strong> si terminó en la línea.</li>
         </ol>
       </div>
       <div id="tarjetas-distancia" class="cards"></div>
+      <p class="note">Compara el error medio y cuántas bolas terminaron a 24 pulgadas o menos de la línea.</p>
     </section>
 
-    <section id="resultados" aria-labelledby="titulo-resultados" hidden>
-      <div class="intro">
-        <h2 id="titulo-resultados">Resultados de la sesión</h2>
-        <p>Agrega tu nombre y comparte el reporte con tu instructora.</p>
-      </div>
-      <div class="card report">
-        <label for="jugador">Nombre del jugador</label>
-        <input id="jugador" type="text" maxlength="80" autocomplete="name">
-        <label for="reporte" id="titulo-reporte" hidden>Reporte por putter</label>
-        <textarea id="reporte" rows="10" readonly hidden></textarea>
-        <div class="report-actions">
-          <button id="compartir" type="button" class="main-action">Compartir resultados</button>
-          <button id="copiar" type="button">Copiar reporte</button>
-        </div>
-        <p id="estado-reporte" class="note" role="status"></p>
-      </div>
-    </section>
-
-    <p id="guardado" class="note" role="status"></p>
+    <details>
+      <summary>Ver la ilustración de las dos pruebas</summary>
+      <img src="./guia.png" width="1000" height="1030" alt="Vista superior. La puerta está a 12 pulgadas de la bola y tiene 2 pulgadas libres. La segunda prueba usa una línea de llegada común para 20, 25 y 30 pies.">
+    </details>
+    <footer>
+      <p id="offline" role="status"></p>
+      <p id="guardado">Los resultados se guardan en este dispositivo.</p>
+      <button id="reiniciar" type="button">Empezar otra sesión</button>
+    </footer>
   </main>
 </body>
 </html>
