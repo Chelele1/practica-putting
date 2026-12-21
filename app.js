@@ -1,6 +1,6 @@
 function getSheet() {
   var props = PropertiesService.getScriptProperties();
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = SpreadsheetApp.getActiveSpreadsheet(); 
   if (!ss) {
     var id = props.getProperty('SHEET_ID');
     ss = id ? SpreadsheetApp.openById(id) : SpreadsheetApp.create('CHQ Putting');
